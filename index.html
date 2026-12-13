@@ -184,6 +184,30 @@ body.collapsed #note { display: none; }
   .tab { padding: 6px 1px 5px; gap: 2px; font-size: 10px; }
   .tab svg { width: 20px; height: 20px; }
 }
+/* Acceso con cuenta (Supabase) */
+.gate { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; padding: max(16px, env(safe-area-inset-top, 0px)) 16px max(16px, env(safe-area-inset-bottom, 0px)); background: var(--bg); overflow: auto; }
+.gate[hidden] { display: none; }
+.gate-card { width: min(420px, 100%); background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-radius: 14px; padding: 22px; display: grid; gap: 12px; }
+.gate-brand { font-family: var(--font-display); font-weight: 700; font-size: 22px; color: var(--accent); }
+.gate-card h2 { margin: 0; font-family: var(--font-display); font-size: 18px; }
+.gate-card p.help { margin: 0; color: var(--muted); font-size: 13px; }
+.gate-form { display: grid; gap: 12px; }
+.gate-form[hidden] { display: none; }
+.gate-form .btn { width: 100%; }
+.gate-form .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.gate-check { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: var(--muted); }
+.gate-check input { margin-top: 2px; width: 18px; height: 18px; flex: none; }
+.gate-check a { color: var(--accent); }
+.gate-or { text-align: center; color: var(--muted); font-size: 12px; }
+.gate-msg { min-height: 1.2em; font-size: 13px; color: var(--muted); }
+.gate-msg.err { color: #b3261e; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .gate-msg.err { color: #ff8a80; } }
+:root[data-theme="dark"] .gate-msg.err { color: #ff8a80; }
+#authCode { font-size: 22px; letter-spacing: .3em; text-align: center; }
+.btn.danger { border-color: #b3261e; color: #b3261e; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn.danger { border-color: #ff8a80; color: #ff8a80; } }
+:root[data-theme="dark"] .btn.danger { border-color: #ff8a80; color: #ff8a80; }
+.resume.top { z-index: 95; }
 html,body{touch-action:pan-x pan-y}html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}[hidden]{display:none!important}
 </style>
 </head>
@@ -366,6 +390,13 @@ html,body{touch-action:pan-x pan-y}html{padding-top:env(safe-area-inset-top,0px)
         <div class="row"><button class="btn primary" id="installBtn" type="button">Instalar como app</button></div>
         <p class="help" id="installHelp">Crea un icono en la pantalla de inicio que abre la página como una app, sin pegar el enlace cada vez. Si el aviso de instalación no aparece, te muestro cómo hacerlo desde el menú del navegador.</p>
       </section>
+      <section class="step" id="acctStep" data-tab="instalar">
+        <h2>Cuenta</h2>
+        <p class="help" id="acctEmail">Sin sesión iniciada.</p>
+        <div class="row"><button class="btn" id="acctOut" type="button">Cerrar sesión</button></div>
+        <div class="row"><button class="btn danger" id="acctDel" type="button">Borrar mi cuenta</button></div>
+        <p class="help">El proyecto guardado en este dispositivo no se borra al cerrar sesión.</p>
+      </section>
     </aside>
   </main>
   <video id="vid" class="vid" playsinline muted></video>
@@ -386,8 +417,41 @@ html,body{touch-action:pan-x pan-y}html{padding-top:env(safe-area-inset-top,0px)
       <div class="row"><button class="btn primary" id="resumeYes" type="button">Continuar</button><button class="btn" id="resumeNo" type="button">Empezar de cero</button></div>
     </div>
   </div>
+  <div id="authGate" class="gate" role="dialog" aria-modal="true" aria-labelledby="authTitle" hidden>
+    <div class="gate-card">
+      <div class="gate-brand">Garabo</div>
+      <h2 id="authTitle">Entra en Garabo</h2>
+      <p class="help" id="authLead">Te enviamos un código a tu correo. Sin contraseñas.</p>
+      <form id="authEmailForm" class="gate-form" novalidate>
+        <label class="field"><span>Correo electrónico</span><input id="authEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false"></label>
+        <label class="gate-check"><input id="authConsent" type="checkbox"><span>He leído y acepto los <a href="terminos.html" target="_blank" rel="noopener">Términos de uso</a> y la <a href="privacidad.html" target="_blank" rel="noopener">Política de privacidad</a>.</span></label>
+        <button class="btn primary" id="authSend" type="submit">Enviarme un código</button>
+        <div id="authOr" class="gate-or" hidden>o</div>
+        <button class="btn" id="authGoogle" type="button" hidden>Continuar con Google</button>
+      </form>
+      <form id="authCodeForm" class="gate-form" novalidate hidden>
+        <label class="field"><span id="authCodeLabel">Código recibido por correo</span><input id="authCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10"></label>
+        <button class="btn primary" id="authVerify" type="submit">Entrar</button>
+        <div class="row"><button class="btn" id="authResend" type="button">Reenviar código</button><button class="btn" id="authBack" type="button">Cambiar correo</button></div>
+      </form>
+      <div id="authDeny" class="gate-form" hidden>
+        <button class="btn" id="authRetry" type="button">Reintentar</button>
+        <button class="btn" id="authDenyOut" type="button">Cerrar sesión</button>
+      </div>
+      <div id="authMsg" class="gate-msg" role="status" aria-live="polite"></div>
+    </div>
+  </div>
+  <div id="acctConfirm" class="resume top" role="alertdialog" aria-label="Borrar cuenta" hidden>
+    <div class="resume-card">
+      <strong>¿Borrar tu cuenta?</strong>
+      <div class="help">Se eliminan tu cuenta y tus datos de acceso. No se puede deshacer. El proyecto guardado en este dispositivo se mantiene.</div>
+      <div class="row"><button class="btn danger" id="acctDelYes" type="button">Sí, borrar mi cuenta</button><button class="btn" id="acctDelNo" type="button">Cancelar</button></div>
+      <div id="acctDelMsg" class="gate-msg" role="status" aria-live="polite"></div>
+    </div>
+  </div>
 </div>
 
+<script src="supabase.js"></script>
 <script>
 (function () {
   'use strict';
@@ -1821,6 +1885,179 @@ html,body{touch-action:pan-x pan-y}html{padding-top:env(safe-area-inset-top,0px)
   function maybeFirstGuide() { var seen = false; try { seen = localStorage.getItem('trazamuro-guide') === '1'; } catch (e) {} if (!seen) openGuide(0); }
   kvGet('proj').then(function (p) { if (p && p.snap && p.snap.v === 1) openResume(p); else { saveReady = true; maybeFirstGuide(); } }).catch(function () { saveReady = true; maybeFirstGuide(); });
   requestAnimationFrame(tick);
+})();
+</script>
+<script>
+/* Acceso con cuenta (Supabase). La clave de aquí es la PUBLICABLE: es pública por diseño.
+   Nunca pongas aquí la clave secreta ni la service_role. */
+(function () {
+  'use strict';
+  var SUPABASE_URL = 'https://rmhywogutiyvgzqztind.supabase.co';
+  var SUPABASE_KEY = 'sb_publishable_wRy8RhyMhnhHnnnsCLvKDg_kjeblcvs';
+  var TERMS_VERSION = '2026-12-13';
+  var GOOGLE_ENABLED = false;
+  var STORE = 'garabo-auth', ACCESS = 'garabo-access';
+  var $ = function (id) { return document.getElementById(id); };
+  var gate = $('authGate'), msgEl = $('authMsg');
+  var sb = null, email = '', uid = null, granted = false, cool = 0, coolT = 0, bootDone = false;
+
+  function msg(t, err) { msgEl.textContent = t || ''; msgEl.className = 'gate-msg' + (err ? ' err' : ''); }
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function isNet(err) { var m = String((err && (err.message || err.msg)) || err || ''); return (err && err.status === 0) || /fetch|network|failed to|load failed/i.test(m); }
+  function nice(err) {
+    var m = String((err && (err.message || err.msg)) || ''), st = err && err.status;
+    if (isNet(err) || !navigator.onLine) return 'Sin conexión. Revisa tu internet e inténtalo de nuevo.';
+    if (st === 429 || /rate limit|too many|seconds/i.test(m)) return 'Has pedido demasiados códigos. Espera un par de minutos.';
+    if (/expired|invalid/i.test(m)) return 'Código incorrecto o caducado. Pide uno nuevo.';
+    if (/email/i.test(m) && /invalid/i.test(m)) return 'Ese correo no parece válido.';
+    return 'No se pudo completar. Inténtalo de nuevo en un momento.';
+  }
+  function step(which) {
+    $('authEmailForm').hidden = which !== 'email';
+    $('authCodeForm').hidden = which !== 'code';
+    $('authDeny').hidden = which !== 'deny';
+    $('authTitle').textContent = which === 'deny' ? 'No pudimos darte acceso' : 'Entra en Garabo';
+    $('authLead').hidden = which === 'deny';
+    $('authLead').textContent = which === 'code' ? 'Escribe el código que enviamos a ' + email + '.' : 'Te enviamos un código a tu correo. Sin contraseñas.';
+  }
+  function openGate(which) { gate.hidden = false; step(which || 'email'); if (which === 'code') $('authCode').focus(); }
+  function busy(on) { ['authSend', 'authVerify', 'authGoogle'].forEach(function (id) { $(id).disabled = on; }); }
+
+  function cooldown(sec) {
+    cool = sec; clearInterval(coolT);
+    var b = $('authResend');
+    function paint() { b.disabled = cool > 0; b.textContent = cool > 0 ? 'Reenviar código (' + cool + ')' : 'Reenviar código'; }
+    paint();
+    coolT = setInterval(function () { cool--; paint(); if (cool <= 0) clearInterval(coolT); }, 1000);
+  }
+
+  function sendCode(isResend) {
+    var e = isResend ? email : $('authEmail').value.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) { msg('Escribe un correo válido.', true); return; }
+    if (!isResend && !$('authConsent').checked) { msg('Marca la casilla para aceptar los términos y la política de privacidad.', true); return; }
+    msg('Enviando…'); busy(true);
+    sb.auth.signInWithOtp({ email: e, options: { shouldCreateUser: true } }).then(function (r) {
+      busy(false);
+      if (r.error) { msg(nice(r.error), true); return; }
+      email = e; msg(''); $('authCode').value = ''; step('code'); $('authCode').focus(); cooldown(60);
+    }, function (err) { busy(false); msg(nice(err), true); });
+  }
+
+  function verify() {
+    var tok = $('authCode').value.replace(/\D/g, '');
+    if (tok.length < 6) { msg('Escribe el código completo.', true); return; }
+    msg('Comprobando…'); busy(true);
+    sb.auth.verifyOtp({ email: email, token: tok, type: 'email' }).then(function (r) {
+      busy(false);
+      if (r.error) { msg(nice(r.error), true); return; }
+      msg('');
+    }, function (err) { busy(false); msg(nice(err), true); });
+  }
+
+  function cachedOK() { try { var c = JSON.parse(lsGet(ACCESS) || 'null'); return !!(c && c.uid === uid && c.ok); } catch (e) { return false; } }
+
+  function checkAccess() {
+    return sb.rpc('my_access').then(function (r) {
+      if (r.error) {
+        if (isNet(r.error) || !navigator.onLine) return cachedOK();
+        msg('No pudimos comprobar tu acceso. Inténtalo de nuevo.', true); return false;
+      }
+      var a = r.data || {};
+      lsSet(ACCESS, JSON.stringify({ uid: uid, ok: !!a.has_access, t: Date.now() }));
+      if (!a.has_access) msg('Tu cuenta no tiene un plan activo.', true);
+      return !!a.has_access;
+    }, function (err) {
+      if (isNet(err) || !navigator.onLine) return cachedOK();
+      msg('No pudimos comprobar tu acceso. Inténtalo de nuevo.', true); return false;
+    });
+  }
+
+  function recordConsent() {
+    sb.from('profiles').select('terms_version').eq('id', uid).maybeSingle().then(function (r) {
+      if (r.error) return;
+      if (!r.data || r.data.terms_version !== TERMS_VERSION) sb.rpc('accept_terms', { v: TERMS_VERSION }).then(function () {}, function () {});
+    }, function () {});
+  }
+
+  function afterLogin(session) {
+    if (!session || !session.user) return;
+    var same = granted && uid === session.user.id;
+    uid = session.user.id; email = session.user.email || email;
+    $('acctEmail').textContent = 'Sesión iniciada como ' + email + '.';
+    if (same) return;
+    checkAccess().then(function (ok) {
+      if (ok) { granted = true; gate.hidden = true; msg(''); recordConsent(); }
+      else { granted = false; openGate('deny'); }
+    });
+  }
+
+  function loggedOut(note) {
+    granted = false; uid = null; clearInterval(coolT);
+    $('acctEmail').textContent = 'Sin sesión iniciada.';
+    $('authEmail').value = ''; $('authCode').value = ''; $('authConsent').checked = false;
+    openGate('email'); msg(note || '');
+  }
+
+  function signOut(note) {
+    var done = function () { loggedOut(note); };
+    if (!sb) { done(); return; }
+    sb.auth.signOut({ scope: 'local' }).then(done, done);
+  }
+
+  /* ---- arranque ---- */
+  if (!window.supabase || !window.supabase.createClient) {
+    openGate('email'); msg('No se pudo cargar el módulo de acceso. Recarga la página con conexión.', true); busy(true);
+    return;
+  }
+  sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce', storageKey: STORE }
+  });
+
+  sb.auth.onAuthStateChange(function (ev, session) {
+    setTimeout(function () {
+      bootDone = true;
+      if (ev === 'SIGNED_OUT') { if (granted || uid) loggedOut(); else if (gate.hidden) openGate('email'); return; }
+      if (session && (ev === 'INITIAL_SESSION' || ev === 'SIGNED_IN')) afterLogin(session);
+      else if (ev === 'INITIAL_SESSION') openGate('email');
+    }, 0);
+  });
+
+  /* Si no llega ningún evento (p. ej. sin conexión), usa la sesión guardada. */
+  setTimeout(function () {
+    if (bootDone) return;
+    try {
+      var st = JSON.parse(lsGet(STORE) || 'null');
+      if (st && st.user && st.user.id && !navigator.onLine) { uid = st.user.id; email = st.user.email || ''; $('acctEmail').textContent = 'Sesión iniciada como ' + email + '.'; if (cachedOK()) { granted = true; gate.hidden = true; return; } }
+    } catch (e) {}
+    if (!granted) openGate('email');
+  }, 4000);
+
+  if (GOOGLE_ENABLED) { $('authOr').hidden = false; $('authGoogle').hidden = false; }
+
+  $('authEmailForm').addEventListener('submit', function (e) { e.preventDefault(); sendCode(false); });
+  $('authCodeForm').addEventListener('submit', function (e) { e.preventDefault(); verify(); });
+  $('authResend').addEventListener('click', function () { sendCode(true); });
+  $('authBack').addEventListener('click', function () { msg(''); step('email'); });
+  $('authRetry').addEventListener('click', function () { msg(''); granted = false; sb.auth.getSession().then(function (r) { if (r.data && r.data.session) afterLogin(r.data.session); else openGate('email'); }); });
+  $('authDenyOut').addEventListener('click', function () { signOut(); });
+  $('authGoogle').addEventListener('click', function () {
+    if (!$('authConsent').checked) { msg('Marca la casilla para aceptar los términos y la política de privacidad.', true); return; }
+    sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } }).then(function (r) { if (r.error) msg(nice(r.error), true); });
+  });
+
+  $('acctOut').addEventListener('click', function () { signOut(); });
+  $('acctDel').addEventListener('click', function () { $('acctDelMsg').textContent = ''; $('acctConfirm').hidden = false; });
+  $('acctDelNo').addEventListener('click', function () { $('acctConfirm').hidden = true; });
+  $('acctDelYes').addEventListener('click', function () {
+    var m = $('acctDelMsg'); m.className = 'gate-msg'; m.textContent = 'Borrando…'; $('acctDelYes').disabled = true;
+    sb.rpc('delete_my_account').then(function (r) {
+      $('acctDelYes').disabled = false;
+      if (r.error) { m.className = 'gate-msg err'; m.textContent = nice(r.error); return; }
+      $('acctConfirm').hidden = true; try { localStorage.removeItem(ACCESS); } catch (e) {}
+      signOut('Tu cuenta se ha borrado.');
+    }, function (err) { $('acctDelYes').disabled = false; m.className = 'gate-msg err'; m.textContent = nice(err); });
+  });
 })();
 </script>
 
