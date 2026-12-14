@@ -208,6 +208,25 @@ body.collapsed #note { display: none; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn.danger { border-color: #ff8a80; color: #ff8a80; } }
 :root[data-theme="dark"] .btn.danger { border-color: #ff8a80; color: #ff8a80; }
 .resume.top { z-index: 95; }
+.step.gone { display: none !important; }
+.step p.help.err, .help.err { color: #b3261e; }
+.step p.help.warn, .help.warn { color: #8a5a00; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .help.err { color: #ff8a80; } :root:not([data-theme="light"]) .help.warn { color: #f2c46d; } }
+:root[data-theme="dark"] .help.err { color: #ff8a80; }
+:root[data-theme="dark"] .help.warn { color: #f2c46d; }
+.plist { display: grid; gap: 8px; margin: 10px 0; }
+.pitem { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 4px 10px; align-items: center; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+.pitem.cur { border-color: var(--accent); }
+.pthumb { width: 56px; height: 56px; border-radius: 6px; background: var(--stage); object-fit: cover; border: 1px solid var(--line); }
+.pinfo { min-width: 0; }
+.pname { font: 600 14px/1.25 var(--font-display); overflow-wrap: anywhere; }
+.pmeta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.pact { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pact .btn { min-height: 36px; padding: 4px 12px; font-size: 13px; }
+.pask { flex-basis: 100%; font-size: 13px; }
+.pinput { width: 100%; min-height: 40px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--fg); font: inherit; }
+.projhead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.projhead .pcount { font: 500 12px var(--font-mono); color: var(--muted); }
 html,body{touch-action:pan-x pan-y}html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}[hidden]{display:none!important}
 </style>
 </head>
@@ -246,7 +265,7 @@ html,body{touch-action:pan-x pan-y}html{padding-top:env(safe-area-inset-top,0px)
         <button class="tab" type="button" role="tab" data-tab="diseno" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></svg><span>Diseño</span></button>
         <button class="tab" type="button" role="tab" data-tab="area" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="1"/><path d="M9.3 4v16M14.7 4v16M4 9.3h16M4 14.7h16"/></svg><span>Área</span></button>
         <button class="tab" type="button" role="tab" data-tab="dibujar" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h8M17 7h2M5 17h2M11 17h8"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span>Dibujar</span></button>
-        <button class="tab" type="button" role="tab" data-tab="instalar" aria-selected="false" id="tabInstall"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg><span>Instalar</span></button>
+        <button class="tab" type="button" role="tab" data-tab="instalar" aria-selected="false" id="tabInstall"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Proyectos</span></button>
         <button class="tab" type="button" id="tabHelp" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M9.8 9.5a2.3 2.3 0 1 1 3.3 2.1c-.7.4-1.1.9-1.1 1.7M12 16.6v.1"/></svg><span>Ayuda</span></button>
       </nav>
 
@@ -363,13 +382,9 @@ html,body{touch-action:pan-x pan-y}html{padding-top:env(safe-area-inset-top,0px)
         <label class="check"><input id="grid" type="checkbox" checked>Mostrar cuadrícula</label>
         <label class="check"><input id="cover" type="checkbox" checked>Llenar el ancho (recorta un poco los bordes)</label>
         <label class="check"><input id="keepAwake" type="checkbox" checked>Mantener la pantalla encendida</label>
-        <h2 style="margin-top:22px">Proyecto guardado</h2>
-        <p class="help">Tu avance se guarda solo en este celular: celdas hechas, medidas, diseño y ajustes. La foto de la pared y la cámara no se guardan.</p>
-        <div class="row"><button class="btn" id="newProjBtn" type="button">Empezar proyecto nuevo</button></div>
-        <div id="newProjAsk" class="note" hidden style="margin-top:10px">
-          <div>¿Borrar el proyecto guardado y empezar de cero? No se puede deshacer.</div>
-          <div class="row" style="margin-top:8px"><button class="btn primary" id="newProjYes" type="button">Sí, borrar</button><button class="btn" id="newProjNo" type="button">Cancelar</button></div>
-        </div>
+        <h2 style="margin-top:22px">Proyectos</h2>
+        <p class="help">Tu avance se guarda solo en este celular y en tu cuenta: celdas hechas, medidas, diseño y ajustes. La foto de la pared y la cámara no se guardan.</p>
+        <div class="row"><button class="btn" id="drawProjGo" type="button">Mis proyectos</button></div>
       </section>
 
       <section class="step" data-tab="celda" hidden style="display:none">
@@ -385,6 +400,17 @@ html,body{touch-action:pan-x pan-y}html{padding-top:env(safe-area-inset-top,0px)
         </div>
       </section>
 
+      <section class="step" id="projStep" data-tab="instalar">
+        <div class="projhead"><h2>Mis proyectos</h2><span class="pcount" id="projCount"></span></div>
+        <p class="help" id="projSync">Se guardan solos en tu cuenta, así puedes seguir en otro dispositivo.</p>
+        <div id="projList" class="plist" aria-live="polite"></div>
+        <div class="row"><button class="btn" id="newProjBtn" type="button">Empezar proyecto nuevo</button></div>
+        <div id="newProjAsk" class="note" hidden style="margin-top:10px">
+          <div id="newProjMsg">¿Empezar un proyecto nuevo?</div>
+          <div class="row" style="margin-top:8px"><button class="btn primary" id="newProjYes" type="button">Sí, empezar</button><button class="btn" id="newProjNo" type="button">Cancelar</button></div>
+        </div>
+      </section>
+
       <section class="step" id="installStep" data-tab="instalar">
         <h2>Instalar en el celular</h2>
         <div class="row"><button class="btn primary" id="installBtn" type="button">Instalar como app</button></div>
@@ -395,7 +421,7 @@ html,body{touch-action:pan-x pan-y}html{padding-top:env(safe-area-inset-top,0px)
         <p class="help" id="acctEmail">Sin sesión iniciada.</p>
         <div class="row"><button class="btn" id="acctOut" type="button">Cerrar sesión</button></div>
         <div class="row"><button class="btn danger" id="acctDel" type="button">Borrar mi cuenta</button></div>
-        <p class="help">El proyecto guardado en este dispositivo no se borra al cerrar sesión.</p>
+        <p class="help">El proyecto en curso guardado en este dispositivo no se borra al cerrar sesión. Si borras tu cuenta, se borran también tus proyectos de la nube.</p>
       </section>
     </aside>
   </main>
@@ -408,6 +434,13 @@ html,body{touch-action:pan-x pan-y}html{padding-top:env(safe-area-inset-top,0px)
       <div class="row"><button class="btn" id="guideGo" type="button" hidden></button></div>
       <div class="guide-dots" id="guideDots" aria-hidden="true"></div>
       <div class="row guide-nav"><button class="btn" id="guideBack" type="button">‹ Atrás</button><button class="btn primary" id="guideNext" type="button">Siguiente ›</button></div>
+    </div>
+  </div>
+  <div id="projConflict" class="resume top" role="alertdialog" aria-label="Proyecto modificado en otro dispositivo" hidden>
+    <div class="resume-card">
+      <strong>Este proyecto cambió en otro dispositivo</strong>
+      <div id="pcInfo" class="help"></div>
+      <div class="row"><button class="btn primary" id="pcCloud" type="button">Usar la versión de la nube</button><button class="btn" id="pcCopy" type="button">Guardar la mía como copia</button></div>
     </div>
   </div>
   <div id="resume" class="resume" role="dialog" aria-label="Recuperar proyecto" hidden>
@@ -1487,6 +1520,7 @@ html,body{touch-action:pan-x pan-y}html{padding-top:env(safe-area-inset-top,0px)
     Array.prototype.forEach.call(document.querySelectorAll('.step[data-tab]'), function (s) { s.hidden = collapsed || s.dataset.tab !== name; });
     document.body.classList.toggle('collapsed', collapsed);
     try { localStorage.setItem('trazamuro-tab', name); } catch (e) {}
+    if (name === 'instalar' && !collapsed && cloud && cloud.uid) cloudLoadList();
     resize(); dirty = true;
   }
   function toggleDone() {
@@ -1709,8 +1743,8 @@ html,body{touch-action:pan-x pan-y}html{padding-top:env(safe-area-inset-top,0px)
   var deferredInstall = null;
   function isStandalone() { return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true; }
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferredInstall = e; });
-  window.addEventListener('appinstalled', function () { deferredInstall = null; $('tabInstall').hidden = true; setTab('pared'); });
-  if (isStandalone()) $('tabInstall').hidden = true;
+  window.addEventListener('appinstalled', function () { deferredInstall = null; $('installStep').classList.add('gone'); setTab('pared'); });
+  if (isStandalone()) $('installStep').classList.add('gone');
   setTab('pared'); /* siempre se abre en Pared, con «Cámara en vivo» como primera opción */
 
   /* pantalla encendida: mientras dibujas no tocas el celular y la pantalla se apagaba */
@@ -1772,19 +1806,19 @@ html,body{touch-action:pan-x pan-y}html{padding-top:env(safe-area-inset-top,0px)
   function saveNow() {
     if (!saveReady || saving) return;
     var snap = snapshot(), str = JSON.stringify(snap), dver = S.designVer, dch = !designSample && dver !== savedDesignVer;
-    if (str === lastSaved && !dch) return;
-    saving = true;
+    if (str === lastSaved && !dch && !metaDirty) return;
+    saving = true; var meta = cloudMeta(), mWas = metaDirty; metaDirty = false;
     var job = Promise.resolve();
     if (dch) job = designBlob().then(function (b) { return kvSet('design', b); });
-    job = job.then(function () { return (str === pristine && designSample) ? kvDel('proj') : kvSet('proj', { snap: snap, t: Date.now() }); });
-    job.then(function () { lastSaved = str; if (dch) savedDesignVer = dver; }).catch(function () {}).then(function () { saving = false; });
+    job = job.then(function () { return (str === pristine && designSample) ? kvDel('proj') : kvSet('proj', { snap: snap, t: Date.now(), cloud: meta }); });
+    job.then(function () { lastSaved = str; if (dch) savedDesignVer = dver; }).catch(function () { if (mWas) metaDirty = true; }).then(function () { saving = false; });
   }
   setInterval(saveNow, 2000);
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') saveNow(); });
   window.addEventListener('pagehide', saveNow);
 
   function setRadio(name, v) { var r = document.querySelector('input[name="' + name + '"][value="' + v + '"]'); if (r) r.checked = true; }
-  function restoreProject(p) {
+  function restoreProject(p, blobIn, cb) {
     var s = p.snap;
     S.areaW = s.areaW; S.areaH = s.areaH; S.cols = s.cols; S.rows = s.rows; S.opacity = s.opacity; S.mode = s.mode; S.onlyCell = s.onlyCell; S.grid = s.grid; S.fit = s.fit;
     S.ds = s.ds; S.dx = s.dx; S.dy = s.dy; S.sx = s.sx || 1; S.sy = s.sy || 1; S.rot = s.rot || 0; if (S.fit === 'stretch') S.fit = 'contain'; S.done = new Set(s.done); S.cell = { c: Math.min(s.cell.c, S.cols - 1), r: Math.min(s.cell.r, S.rows - 1) };
@@ -1798,21 +1832,23 @@ html,body{touch-action:pan-x pan-y}html{padding-top:env(safe-area-inset-top,0px)
     if (s.quad && s.quad.length === 4 && S.bgW) { S.pendingQuad = s.quad; S.quad = s.quad.map(function (q) { return { x: q.x * S.bgW, y: q.y * S.bgH }; }); }
     refreshCell(); refreshDesign(); cw = 0; resize(); dirty = true;
     lastSaved = JSON.stringify(snapshot());
-    if (s.hasDesign) {
-      kvGet('design').then(function (blob) {
-        if (!blob) return;
+    if (!s.hasDesign) { if (cb) cb(); }
+    else {
+      (blobIn ? Promise.resolve(blobIn) : kvGet('design')).then(function (blob) {
+        if (!blob) { if (cb) cb(); return; }
         var url = URL.createObjectURL(blob), im = new Image();
         im.onload = function () {
           URL.revokeObjectURL(url);
           var c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext('2d').drawImage(im, 0, 0);
           designSample = false; setDesign(c, false); savedDesignVer = S.designVer; updateTag(); lastSaved = JSON.stringify(snapshot());
+          if (cb) cb();
         };
-        im.onerror = function () { URL.revokeObjectURL(url); };
+        im.onerror = function () { URL.revokeObjectURL(url); if (cb) cb(); };
         im.src = url;
-      }).catch(function () {});
+      }).catch(function () { if (cb) cb(); });
     }
   }
-  function newProject() {
+  function newProject(msg) {
     stopLive(false); setPulse(false); useSample();
     S.opacity = 0.65; $('opacity').value = 65; $('opacityOut').textContent = '65%';
     S.mode = 'full'; setRadio('mode', 'full'); S.fit = 'contain'; setRadio('fit', 'contain');
@@ -1820,19 +1856,294 @@ html,body{touch-action:pan-x pan-y}html{padding-top:env(safe-area-inset-top,0px)
     $('pulseMin').value = 15; $('pulseMax').value = 80; $('pulsePeriod').value = 3;
     S.pendingQuad = null; resetDesignFit(); refreshCell(); dirty = true;
     kvDel('proj').catch(function () {}); kvDel('design').catch(function () {});
+    cloudReset(); metaDirty = false;
     lastSaved = JSON.stringify(snapshot()); pristine = lastSaved; savedDesignVer = S.designVer;
-    setTab('pared'); note('Proyecto nuevo. El anterior se borró.');
+    setTab('pared'); note(msg || 'Proyecto nuevo.');
   }
-  $('newProjBtn').addEventListener('click', function () { $('newProjAsk').hidden = false; $('newProjBtn').hidden = true; });
+  var newLose = false;
+  $('newProjBtn').addEventListener('click', function () {
+    $('newProjBtn').disabled = true;
+    cloudFlush().then(function (ok) {
+      $('newProjBtn').disabled = false;
+      newLose = !ok && !designSample;
+      $('newProjMsg').textContent = newLose ? 'No se pudo guardar el proyecto actual en tu cuenta (sin conexión o error). Si empiezas uno nuevo ahora, se perderán los cambios que no estén guardados.'
+        : (designSample ? '¿Empezar un proyecto nuevo?' : 'El proyecto actual queda guardado en tu lista de proyectos. ¿Empezar uno nuevo?');
+      $('newProjYes').textContent = newLose ? 'Sí, perder cambios' : 'Sí, empezar';
+      $('newProjAsk').hidden = false; $('newProjBtn').hidden = true;
+    });
+  });
   $('newProjNo').addEventListener('click', function () { $('newProjAsk').hidden = true; $('newProjBtn').hidden = false; });
-  $('newProjYes').addEventListener('click', function () { $('newProjAsk').hidden = true; $('newProjBtn').hidden = false; newProject(); });
+  $('newProjYes').addEventListener('click', function () { $('newProjAsk').hidden = true; $('newProjBtn').hidden = false; newProject(newLose ? 'Proyecto nuevo.' : 'Proyecto nuevo. El anterior sigue en tu lista de proyectos.'); });
   function openResume(p) {
     var n = p.snap.done.length, tot = p.snap.cols * p.snap.rows, d = new Date(p.t);
     $('resumeInfo').textContent = n + ' de ' + tot + ' celdas hechas · guardado el ' + d.toLocaleDateString() + ' a las ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + '. Si continúas, vuelve a ajustar las esquinas con la cámara.';
     $('resume').hidden = false;
-    $('resumeYes').onclick = function () { $('resume').hidden = true; try { restoreProject(p); } catch (e) {} saveReady = true; };
-    $('resumeNo').onclick = function () { $('resume').hidden = true; kvDel('proj').catch(function () {}); kvDel('design').catch(function () {}); saveReady = true; };
+    $('resumeYes').onclick = function () {
+      $('resume').hidden = true;
+      var c = p.cloud;
+      if (c && c.id) { cloud.id = c.id; cloud.owner = c.owner; cloud.name = c.name || ''; cloud.rev = c.rev || null; cloud.path = c.path || null; cloud.str = ''; cloud.dver = -1; }
+      try { restoreProject(p, null, function () { if (c && c.id && c.dsynced) cloud.dver = S.designVer; }); } catch (e) {}
+      saveReady = true;
+    };
+    $('resumeNo').onclick = function () { $('resume').hidden = true; kvDel('proj').catch(function () {}); kvDel('design').catch(function () {}); cloudReset(); metaDirty = false; saveReady = true; };
   }
+
+  /* ---------- proyectos en la nube (varios por cuenta) ---------- */
+  var cloud = { sb: null, uid: null, id: null, owner: null, name: '', rev: null, path: null, dver: -1, str: '', nameDirty: false,
+    job: null, blocked: false, hold: false, opening: false, list: [], max: 10, listErr: '', ui: null, hintDone: false };
+  var metaDirty = false, hadLocal = false, localChecked = false, statusT = 0;
+  function noop() {}
+  function mk(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function uuid() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    var b = new Uint8Array(16); crypto.getRandomValues(b); b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+    var h = Array.prototype.map.call(b, function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+    return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+  }
+  function defName() { var d = new Date(); return 'Proyecto ' + ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2); }
+  function errText(e) { return String((e && (e.message || e.msg)) || e || ''); }
+  function isNetErr(e) { var m = errText(e); return (e && e.status === 0) || /fetch|network|failed to|load failed|offline/i.test(m) || !navigator.onLine; }
+  function cloudReady() { return !!(cloud.sb && cloud.uid); }
+  function snapKey(snap) { var c = {}; for (var k in snap) c[k] = snap[k]; c.quad = null; return JSON.stringify(c); }   /* las esquinas cambian solas con el seguimiento: no cuentan como cambio */
+  function cloudNeeds() {
+    if (!saveReady || designSample || cloud.opening) return false;
+    return cloud.nameDirty || S.designVer !== cloud.dver || snapKey(snapshot()) !== cloud.str;
+  }
+  function cloudMeta() { return { id: cloud.id, owner: cloud.owner, name: cloud.name, rev: cloud.rev, path: cloud.path, dsynced: cloud.dver === S.designVer }; }
+  function cloudStatus(text, kind) {
+    var e = $('projSync'); if (!e) return;
+    e.textContent = text; e.className = 'help' + (kind ? ' ' + kind : '');
+  }
+  function ago(iso) {
+    var t = new Date(iso).getTime(); if (!t) return '';
+    var s = Math.max(0, (Date.now() - t) / 1000);
+    if (s < 60) return 'ahora'; if (s < 3600) return 'hace ' + Math.floor(s / 60) + ' min'; if (s < 86400) return 'hace ' + Math.floor(s / 3600) + ' h';
+    return new Date(t).toLocaleDateString();
+  }
+  function cloudDesign() {
+    return new Promise(function (res, rej) {
+      var s = S.srcFull; if (!s) { rej(new Error('sin diseño')); return; }
+      var c = document.createElement('canvas'); c.width = s.w; c.height = s.h;
+      c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(s.data), s.w, s.h), 0, 0);
+      var k = 112 / Math.max(s.w, s.h), t = document.createElement('canvas'); t.width = Math.max(1, Math.round(s.w * k)); t.height = Math.max(1, Math.round(s.h * k));
+      t.getContext('2d').drawImage(c, 0, 0, t.width, t.height);
+      var thumb = t.toDataURL('image/jpeg', 0.6);
+      c.toBlob(function (b) { if (b) res({ blob: b, thumb: thumb }); else rej(new Error('no se pudo preparar la imagen')); }, 'image/jpeg', 0.92);
+    });
+  }
+  function cloudFail(err) {
+    var m = errText(err);
+    if (/PROJECT_LIMIT/.test(m)) { cloud.blocked = true; cloudStatus('Llegaste al límite de ' + cloud.max + ' proyectos. Borra alguno de la lista para poder guardar este.', 'err'); }
+    else if (isNetErr(err)) cloudStatus('Sin conexión: este proyecto se guardará en tu cuenta cuando vuelva la conexión.', 'warn');
+    else if (/jwt|token|401/i.test(m)) cloudStatus('La sesión caducó. Cierra sesión y vuelve a entrar para seguir guardando.', 'err');
+    else cloudStatus('No se pudo guardar en tu cuenta: ' + m, 'err');
+  }
+  function cloudPush() {
+    if (cloud.job) return cloud.job.then(function () { return cloudPush(); });
+    if (cloud.blocked || cloud.hold || !cloudReady() || !cloudNeeds()) return Promise.resolve();
+    cloud.job = Promise.resolve().then(doPush).catch(cloudFail).then(function () { cloud.job = null; });
+    return cloud.job;
+  }
+  function doPush() {
+    var sb = cloud.sb, uid = cloud.uid, snap = snapshot(), sk = snapKey(snap), dver = S.designVer, dchg = dver !== cloud.dver;
+    if (!cloud.id || cloud.owner !== uid) { cloud.id = uuid(); cloud.owner = uid; cloud.rev = null; cloud.path = null; cloud.dver = -1; dchg = true; if (!cloud.name) cloud.name = defName(); }
+    var id = cloud.id, name = cloud.name, rev = cloud.rev, oldPath = cloud.path, newPath = null;
+    cloudStatus('Guardando en tu cuenta…');
+    var pre = dchg ? cloudDesign().then(function (d) {
+      var p = uid + '/' + id + '-' + Date.now() + '.jpg';
+      return sb.storage.from('designs').upload(p, d.blob, { contentType: 'image/jpeg', cacheControl: '31536000' }).then(function (u) {
+        if (u.error) throw u.error; newPath = p; return d;
+      });
+    }) : Promise.resolve(null);
+    return pre.then(function (d) {
+      var payload = { name: name, snap: snap, done_count: snap.done.length, total_cells: snap.cols * snap.rows };
+      if (d) { payload.design_path = newPath; payload.thumb = d.thumb; }
+      if (rev === null) return sb.from('projects').insert(Object.assign({ id: id, user_id: uid }, payload)).select('updated_at');
+      return sb.from('projects').update(payload).eq('id', id).eq('updated_at', rev).select('updated_at');
+    }).then(function (r) {
+      if (r.error) {
+        if (r.error.code === '23505') {   /* ya existía (respuesta perdida en un intento anterior): sincroniza la versión y reintenta */
+          if (newPath) sb.storage.from('designs').remove([newPath]).then(noop, noop);
+          return sb.from('projects').select('updated_at').eq('id', id).maybeSingle().then(function (q) { if (q.data) { cloud.rev = q.data.updated_at; } });
+        }
+        throw r.error;
+      }
+      var row = r.data && r.data[0];
+      if (!row) return cloudConflict(newPath);
+      cloud.rev = row.updated_at; cloud.str = sk; cloud.dver = dver; if (cloud.name === name) cloud.nameDirty = false;
+      if (newPath) { cloud.path = newPath; if (oldPath && oldPath !== newPath) sb.storage.from('designs').remove([oldPath]).then(noop, noop); }
+      metaDirty = true; cloudStatus('Guardado en tu cuenta · ' + ago(new Date().toISOString()));
+      if (rev === null || (curTab === 'instalar' && !collapsed && cloud.ui === null)) cloudLoadList();
+    }).catch(function (err) { if (newPath && cloud.path !== newPath) sb.storage.from('designs').remove([newPath]).then(noop, noop); throw err; });
+  }
+  function cloudConflict(newPath) {
+    if (newPath) cloud.sb.storage.from('designs').remove([newPath]).then(noop, noop);
+    cloud.hold = true;
+    return cloud.sb.from('projects').select('id,name,updated_at,done_count,total_cells').eq('id', cloud.id).maybeSingle().then(function (r) {
+      if (r.error) { cloud.hold = false; throw r.error; }
+      if (!r.data) { cloud.rev = null; cloud.path = null; cloud.dver = -1; cloud.hold = false; return; }   /* se borró desde otro dispositivo: se vuelve a crear */
+      var d = new Date(r.data.updated_at);
+      $('pcInfo').textContent = '«' + cloud.name + '» se guardó desde otro dispositivo el ' + d.toLocaleDateString() + ' a las ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ' (' + r.data.done_count + ' de ' + r.data.total_cells + ' celdas hechas). ¿Qué versión quieres conservar?';
+      $('projConflict').hidden = false;
+    });
+  }
+  $('pcCloud').addEventListener('click', function () { $('projConflict').hidden = true; openCloudProject(cloud.id, true); });
+  $('pcCopy').addEventListener('click', function () {
+    $('projConflict').hidden = true;
+    cloud.name = (cloud.name + ' (copia)').slice(0, 80); cloud.id = null; cloud.rev = null; cloud.path = null; cloud.dver = -1; cloud.str = ''; cloud.hold = false; metaDirty = true;
+    cloudPush();
+  });
+  function cloudFlush() {
+    return cloudPush().then(function () { return !cloudNeeds(); });
+  }
+  function cloudReset() {
+    cloud.id = null; cloud.owner = null; cloud.name = ''; cloud.rev = null; cloud.path = null; cloud.dver = -1; cloud.str = ''; cloud.nameDirty = false; cloud.blocked = false; cloud.hold = false; metaDirty = true;
+  }
+
+  /* ---- abrir un proyecto de la lista ---- */
+  function openCloudProject(id, force) {
+    if (!cloudReady() || cloud.opening) return;
+    if (id === cloud.id && !force) { setTab('pared'); return; }
+    cloud.opening = true; cloud.hold = false; cloudStatus('Abriendo proyecto…'); renderProjects();
+    var sb = cloud.sb, p0 = force ? Promise.resolve(true) : cloudFlush();
+    p0.then(function (ok) {
+      if (!ok) throw { unsynced: true };
+      return sb.from('projects').select('*').eq('id', id).maybeSingle();
+    }).then(function (r) {
+      if (r.error) throw r.error;
+      if (!r.data) throw { gone: true };
+      var row = r.data;
+      if (!row.design_path) return { row: row, blob: null };
+      return sb.storage.from('designs').download(row.design_path).then(function (d) { if (d.error) throw d.error; return { row: row, blob: d.data }; });
+    }).then(function (x) { applyCloudProject(x.row, x.blob); }).catch(function (err) {
+      cloud.opening = false; renderProjects();
+      if (err && err.unsynced) { cloudStatus('No se pudo guardar el proyecto actual en tu cuenta, así que no lo cierro. Inténtalo con conexión.', 'err'); return; }
+      if (err && err.gone) { cloudStatus('Ese proyecto ya no existe.', 'err'); cloudLoadList(); return; }
+      cloudStatus(isNetErr(err) ? 'Sin conexión: no se pudo abrir el proyecto.' : 'No se pudo abrir el proyecto: ' + errText(err), isNetErr(err) ? 'warn' : 'err');
+    });
+  }
+  function applyCloudProject(row, blob) {
+    saveReady = false;
+    cloud.id = row.id; cloud.owner = cloud.uid; cloud.name = row.name; cloud.rev = row.updated_at; cloud.path = row.design_path; cloud.nameDirty = false; cloud.blocked = false; cloud.dver = -1; cloud.str = '';
+    try { stopLive(false); setPulse(false); } catch (e) {}
+    restoreProject({ snap: row.snap, t: Date.now() }, blob, function () {
+      cloud.dver = S.designVer; cloud.str = snapKey(snapshot()); lastSaved = ''; metaDirty = true;
+      (blob ? kvSet('design', blob) : Promise.resolve()).catch(noop).then(function () {
+        savedDesignVer = S.designVer; cloud.opening = false; saveReady = true; saveNow(); renderProjects();
+        setTab('pared'); note('Abierto «' + row.name + '». Ajusta las esquinas con la cámara.');
+        cloudStatus('Guardado en tu cuenta · ' + ago(row.updated_at));
+      });
+    });
+  }
+
+  /* ---- lista de proyectos ---- */
+  function cloudLoadList() {
+    if (!cloudReady()) { cloud.list = []; renderProjects(); return Promise.resolve(); }
+    var sb = cloud.sb, uid = cloud.uid;
+    return Promise.all([
+      sb.from('projects').select('id,name,done_count,total_cells,thumb,updated_at,design_path').order('updated_at', { ascending: false }),
+      sb.from('app_settings').select('value').eq('key', 'max_projects').maybeSingle()
+    ]).then(function (a) {
+      if (uid !== cloud.uid) return;
+      if (a[0].error) throw a[0].error;
+      cloud.list = a[0].data || []; cloud.listErr = '';
+      var m = a[1] && a[1].data ? parseInt(a[1].data.value, 10) : NaN; cloud.max = m > 0 ? m : 10;
+      renderProjects(); cloudHint();
+    }).catch(function (err) { cloud.listErr = isNetErr(err) ? 'Sin conexión: no se puede mostrar tu lista de proyectos.' : 'No se pudo cargar tu lista de proyectos.'; renderProjects(); });
+  }
+  function cloudHint() {
+    if (!localChecked || cloud.hintDone || hadLocal || !cloud.list.length) return;
+    cloud.hintDone = true;
+    note('Tienes ' + cloud.list.length + (cloud.list.length === 1 ? ' proyecto guardado' : ' proyectos guardados') + ' en tu cuenta. Ábrelos en la pestaña «Proyectos».');
+  }
+  function projBtn(label, cls, fn, disabled) { var b = mk('button', 'btn' + (cls ? ' ' + cls : ''), label); b.type = 'button'; if (disabled) b.disabled = true; b.addEventListener('click', fn); return b; }
+  function setUi(ui) { cloud.ui = ui; renderProjects(); }
+  function renameProject(row, val) {
+    var name = String(val || '').trim().slice(0, 80);
+    if (!name) { setUi(null); return; }
+    if (row.id === cloud.id) { cloud.name = name; cloud.nameDirty = true; metaDirty = true; row.name = name; setUi(null); cloudPush(); return; }
+    cloud.sb.from('projects').update({ name: name }).eq('id', row.id).then(function (r) {
+      if (r.error) { cloudStatus('No se pudo cambiar el nombre: ' + errText(r.error), 'err'); return; }
+      row.name = name; setUi(null);
+    }, function (err) { cloudStatus(isNetErr(err) ? 'Sin conexión: no se pudo cambiar el nombre.' : 'No se pudo cambiar el nombre.', 'warn'); });
+  }
+  function deleteProject(row) {
+    var sb = cloud.sb;
+    sb.from('projects').delete().eq('id', row.id).select('design_path').then(function (r) {
+      if (r.error) throw r.error;
+      var paths = (r.data || []).map(function (x) { return x.design_path; }).filter(Boolean);
+      if (paths.length) sb.storage.from('designs').remove(paths).then(noop, noop);
+      cloud.blocked = false;
+      if (row.id === cloud.id) { cloudReset(); newProject('Proyecto borrado de tu cuenta. Empiezas uno nuevo.'); }
+      cloud.ui = null; cloudLoadList();
+    }).catch(function (err) { cloudStatus(isNetErr(err) ? 'Sin conexión: no se pudo borrar.' : 'No se pudo borrar: ' + errText(err), 'warn'); });
+  }
+  function projItem(row) {
+    var cur = row.id === cloud.id, ui = cloud.ui && cloud.ui.id === row.id ? cloud.ui : null;
+    var li = mk('div', 'pitem' + (cur ? ' cur' : ''));
+    var th = mk('img', 'pthumb'); th.alt = '';
+    if (typeof row.thumb === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(row.thumb)) th.src = row.thumb;
+    li.appendChild(th);
+    var info = mk('div', 'pinfo');
+    if (ui && ui.mode === 'rename') {
+      var inp = mk('input', 'pinput'); inp.type = 'text'; inp.maxLength = 80; inp.value = row.name; inp.setAttribute('aria-label', 'Nombre del proyecto');
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') renameProject(row, inp.value); else if (e.key === 'Escape') setUi(null); });
+      info.appendChild(inp); setTimeout(function () { try { inp.focus(); inp.select(); } catch (e) {} }, 0);
+    } else {
+      info.appendChild(mk('div', 'pname', row.name));
+      info.appendChild(mk('div', 'pmeta', row.done_count + ' de ' + row.total_cells + ' celdas · ' + ago(row.updated_at) + (cur ? ' · abierto' : '')));
+    }
+    li.appendChild(info);
+    var act = mk('div', 'pact');
+    if (ui && ui.mode === 'rename') {
+      act.appendChild(projBtn('Guardar', 'primary', function () { renameProject(row, info.querySelector('input').value); }));
+      act.appendChild(projBtn('Cancelar', '', function () { setUi(null); }));
+    } else if (ui && ui.mode === 'delete') {
+      act.appendChild(mk('div', 'pask', '¿Borrar «' + row.name + '» de tu cuenta? No se puede deshacer.'));
+      act.appendChild(projBtn('Sí, borrar', 'danger', function () { deleteProject(row); }));
+      act.appendChild(projBtn('Cancelar', '', function () { setUi(null); }));
+    } else {
+      act.appendChild(projBtn(cur ? 'Abierto' : 'Abrir', cur ? '' : 'primary', function () { openCloudProject(row.id); }, cur || cloud.opening));
+      act.appendChild(projBtn('Renombrar', '', function () { setUi({ id: row.id, mode: 'rename' }); }));
+      act.appendChild(projBtn('Borrar', 'danger', function () { setUi({ id: row.id, mode: 'delete' }); }));
+    }
+    li.appendChild(act);
+    return li;
+  }
+  function renderProjects() {
+    var box = $('projList'), cnt = $('projCount'); if (!box) return;
+    box.textContent = '';
+    if (!cloud.uid) { box.appendChild(mk('p', 'help', 'Inicia sesión para ver tus proyectos.')); cnt.textContent = ''; return; }
+    if (cloud.listErr) box.appendChild(mk('p', 'help warn', cloud.listErr));
+    cloud.list.forEach(function (row) { box.appendChild(projItem(row)); });
+    if (!cloud.list.length && !cloud.listErr) box.appendChild(mk('p', 'help', 'Aún no hay proyectos guardados. Carga un diseño y se guardará solo.'));
+    cnt.textContent = cloud.list.length ? cloud.list.length + ' de ' + cloud.max + ' proyectos' : '';
+  }
+
+  /* ---- cuenta: avisos del script de acceso ---- */
+  window.addEventListener('garabo-auth', function (e) {
+    var d = e.detail || {}, was = cloud.uid;
+    cloud.sb = d.uid ? d.sb : null; cloud.uid = d.uid || null; cloud.blocked = false; cloud.hold = false; cloud.ui = null;
+    if (cloud.uid) { if (cloud.uid !== was) cloud.hintDone = false; cloudLoadList().then(cloudPush); }
+    else { cloud.list = []; cloud.listErr = ''; renderProjects(); cloudStatus('Sin sesión iniciada.'); }
+  });
+  window.GaraboCloud = {
+    /* al borrar la cuenta: borra antes las imágenes guardadas (la base de datos se vacía sola) */
+    purge: function () {
+      if (!cloudReady()) return Promise.resolve();
+      cloud.hold = true; var sb = cloud.sb;
+      return (cloud.job || Promise.resolve()).then(function () {
+        return sb.from('projects').select('design_path');
+      }).then(function (r) {
+        var paths = ((r && r.data) || []).map(function (x) { return x.design_path; }).filter(Boolean);
+        return paths.length ? sb.storage.from('designs').remove(paths) : null;
+      }).catch(noop);
+    }
+  };
+  setInterval(cloudPush, 6000);
+  window.addEventListener('online', function () { cloudPush(); });
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') cloudPush(); });
+  $('drawProjGo').addEventListener('click', function () { setTab('instalar'); });
 
   $('lang').addEventListener('change', function () { document.documentElement.lang = this.value; });
   /* ---------- guía inicial ---------- */
@@ -1883,7 +2194,7 @@ html,body{touch-action:pan-x pan-y}html{padding-top:env(safe-area-inset-top,0px)
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('guide').hidden) closeGuide(); });
   $('tabHelp').addEventListener('click', function () { openGuide(0); });
   function maybeFirstGuide() { var seen = false; try { seen = localStorage.getItem('trazamuro-guide') === '1'; } catch (e) {} if (!seen) openGuide(0); }
-  kvGet('proj').then(function (p) { if (p && p.snap && p.snap.v === 1) openResume(p); else { saveReady = true; maybeFirstGuide(); } }).catch(function () { saveReady = true; maybeFirstGuide(); });
+  kvGet('proj').then(function (p) { localChecked = true; if (p && p.snap && p.snap.v === 1) { hadLocal = true; openResume(p); } else { saveReady = true; maybeFirstGuide(); cloudHint(); } }).catch(function () { localChecked = true; saveReady = true; maybeFirstGuide(); });
   requestAnimationFrame(tick);
 })();
 </script>
@@ -1894,7 +2205,7 @@ html,body{touch-action:pan-x pan-y}html{padding-top:env(safe-area-inset-top,0px)
   'use strict';
   var SUPABASE_URL = 'https://rmhywogutiyvgzqztind.supabase.co';
   var SUPABASE_KEY = 'sb_publishable_wRy8RhyMhnhHnnnsCLvKDg_kjeblcvs';
-  var TERMS_VERSION = '2026-12-13';
+  var TERMS_VERSION = '2026-12-14';
   var GOOGLE_ENABLED = true;
   var STORE = 'garabo-auth', ACCESS = 'garabo-access';
   var $ = function (id) { return document.getElementById(id); };
@@ -1987,13 +2298,14 @@ html,body{touch-action:pan-x pan-y}html{padding-top:env(safe-area-inset-top,0px)
     $('acctEmail').textContent = 'Sesión iniciada como ' + email + '.';
     if (same) return;
     checkAccess().then(function (ok) {
-      if (ok) { granted = true; gate.hidden = true; msg(''); recordConsent(); }
+      if (ok) { granted = true; gate.hidden = true; msg(''); recordConsent(); announce(); }
       else { granted = false; openGate('deny'); }
     });
   }
 
+  function announce() { try { window.dispatchEvent(new CustomEvent('garabo-auth', { detail: { sb: sb, uid: granted ? uid : null } })); } catch (e) {} }
   function loggedOut(note) {
-    granted = false; uid = null; clearInterval(coolT);
+    granted = false; uid = null; clearInterval(coolT); announce();
     $('acctEmail').textContent = 'Sin sesión iniciada.';
     $('authEmail').value = ''; $('authCode').value = ''; $('authConsent').checked = false;
     openGate('email'); msg(note || '');
@@ -2028,7 +2340,7 @@ html,body{touch-action:pan-x pan-y}html{padding-top:env(safe-area-inset-top,0px)
     if (bootDone) return;
     try {
       var st = JSON.parse(lsGet(STORE) || 'null');
-      if (st && st.user && st.user.id && !navigator.onLine) { uid = st.user.id; email = st.user.email || ''; $('acctEmail').textContent = 'Sesión iniciada como ' + email + '.'; if (cachedOK()) { granted = true; gate.hidden = true; return; } }
+      if (st && st.user && st.user.id && !navigator.onLine) { uid = st.user.id; email = st.user.email || ''; $('acctEmail').textContent = 'Sesión iniciada como ' + email + '.'; if (cachedOK()) { granted = true; gate.hidden = true; announce(); return; } }
     } catch (e) {}
     if (!granted) openGate('email');
   }, 4000);
@@ -2051,7 +2363,7 @@ html,body{touch-action:pan-x pan-y}html{padding-top:env(safe-area-inset-top,0px)
   $('acctDelNo').addEventListener('click', function () { $('acctConfirm').hidden = true; });
   $('acctDelYes').addEventListener('click', function () {
     var m = $('acctDelMsg'); m.className = 'gate-msg'; m.textContent = 'Borrando…'; $('acctDelYes').disabled = true;
-    sb.rpc('delete_my_account').then(function (r) {
+    (window.GaraboCloud ? window.GaraboCloud.purge() : Promise.resolve()).then(function () { return sb.rpc('delete_my_account'); }).then(function (r) {
       $('acctDelYes').disabled = false;
       if (r.error) { m.className = 'gate-msg err'; m.textContent = nice(r.error); return; }
       $('acctConfirm').hidden = true; try { localStorage.removeItem(ACCESS); } catch (e) {}
