@@ -209,6 +209,8 @@ body.collapsed #note { display: none; }
 :root[data-theme="dark"] .btn.danger { border-color: #ff8a80; color: #ff8a80; }
 .resume.top { z-index: 95; }
 .step.gone { display: none !important; }
+a.btn { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; text-align: center; }
+a.btn[hidden] { display: none !important; }
 .step p.help.err, .help.err { color: #b3261e; }
 .step p.help.warn, .help.warn { color: #8a5a00; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .help.err { color: #ff8a80; } :root:not([data-theme="light"]) .help.warn { color: #f2c46d; } }
@@ -419,6 +421,7 @@ html,body{touch-action:pan-x pan-y}html{padding-top:env(safe-area-inset-top,0px)
       <section class="step" id="acctStep" data-tab="instalar">
         <h2>Cuenta</h2>
         <p class="help" id="acctEmail">Sin sesión iniciada.</p>
+        <p class="help" id="acctPlan" hidden></p>
         <div class="row"><button class="btn" id="acctOut" type="button">Cerrar sesión</button></div>
         <div class="row"><button class="btn danger" id="acctDel" type="button">Borrar mi cuenta</button></div>
         <p class="help">El proyecto en curso guardado en este dispositivo no se borra al cerrar sesión. Si borras tu cuenta, se borran también tus proyectos de la nube.</p>
@@ -468,6 +471,10 @@ html,body{touch-action:pan-x pan-y}html{padding-top:env(safe-area-inset-top,0px)
         <div class="row"><button class="btn" id="authResend" type="button">Reenviar código</button><button class="btn" id="authBack" type="button">Cambiar correo</button></div>
       </form>
       <div id="authDeny" class="gate-form" hidden>
+        <p class="help" id="authDenyInfo">Tu cuenta no tiene un plan activo.</p>
+        <a class="btn primary" id="authBuyLife" href="#" target="_blank" rel="noopener" hidden>Comprar acceso de por vida</a>
+        <a class="btn primary" id="authBuySub" href="#" target="_blank" rel="noopener" hidden>Suscribirme</a>
+        <p class="help" id="authBuyHelp" hidden>Usa en la compra el mismo correo con el que entras en Garabo. Al terminar, vuelve aquí y toca «Ya pagué, reintentar».</p>
         <button class="btn" id="authRetry" type="button">Reintentar</button>
         <button class="btn" id="authDenyOut" type="button">Cerrar sesión</button>
       </div>
@@ -2266,7 +2273,46 @@ html,body{touch-action:pan-x pan-y}html{padding-top:env(safe-area-inset-top,0px)
     }, function (err) { busy(false); msg(nice(err), true); });
   }
 
-  function cachedOK() { try { var c = JSON.parse(lsGet(ACCESS) || 'null'); return !!(c && c.uid === uid && c.ok); } catch (e) { return false; } }
+  function cachedOK() { try { var c = JSON.parse(lsGet(ACCESS) || 'null'); return !!(c && c.uid === uid && c.ok && Date.now() - (c.t || 0) < 45 * 864e5); } catch (e) { return false; } }
+  var lastAccess = null, lastCheck = 0;
+  function fmtDate(iso) { var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString(); }
+  function paintPlan(a) {
+    var e = $('acctPlan'); if (!a || !uid) { e.hidden = true; return; }
+    var t = '';
+    if (a.reason === 'free_period') t = 'Plan: acceso gratuito por ahora.';
+    else if (a.reason === 'lifetime') t = 'Plan: acceso de por vida.';
+    else if (a.reason === 'grandfathered') t = 'Plan: acceso de por vida (compra anterior).';
+    else if (a.reason === 'subscription') {
+      var f = fmtDate(a.plan_ends_at);
+      if (a.plan_status === 'canceled') t = 'Suscripción cancelada: tienes acceso hasta el ' + f + '.';
+      else if (a.plan_status === 'past_due') t = 'Hay un pago pendiente de tu suscripción. Tienes acceso hasta el ' + f + '.';
+      else t = 'Suscripción activa' + (f ? ' · próxima renovación hacia el ' + f : '') + '.';
+      t += ' Para gestionarla o cancelarla, entra en tu cuenta de Hotmart.';
+    }
+    e.textContent = t; e.hidden = !t;
+  }
+  function buyLink(base) {
+    try { var u = new URL(base); if (u.protocol !== 'https:') return ''; u.searchParams.set('sck', uid); if (email) u.searchParams.set('email', email); return u.toString(); } catch (e) { return ''; }
+  }
+  function paintDeny(a) {
+    var buy = (a && a.buy) || {}, l1 = buy.lifetime ? buyLink(buy.lifetime) : '', l2 = buy.subscription ? buyLink(buy.subscription) : '';
+    $('authBuyLife').hidden = !l1; if (l1) $('authBuyLife').href = l1;
+    $('authBuySub').hidden = !l2; if (l2) $('authBuySub').href = l2;
+    $('authBuyHelp').hidden = !(l1 || l2); $('authRetry').textContent = (l1 || l2) ? 'Ya pagué, reintentar' : 'Reintentar';
+    $('authDenyInfo').textContent = (l1 || l2) ? 'Para usar Garabo necesitas un plan.' : 'Tu cuenta no tiene un plan activo.';
+  }
+  /* Vuelve a preguntar al servidor si sigue habiendo acceso (p. ej. una suscripción que ha terminado). Un fallo de red o del servidor no te saca. */
+  function recheck(force) {
+    if (!sb || !granted || !uid || !navigator.onLine) return;
+    if (!force && Date.now() - lastCheck < 10 * 60 * 1000) return;
+    lastCheck = Date.now();
+    sb.rpc('my_access').then(function (r) {
+      if (r.error || !r.data) return;
+      var a = r.data; lastAccess = a; lsSet(ACCESS, JSON.stringify({ uid: uid, ok: !!a.has_access, t: Date.now() }));
+      if (!a.has_access) { granted = false; paintDeny(a); openGate('deny'); msg('Tu acceso ha terminado.', true); }
+      else paintPlan(a);
+    }, function () {});
+  }
 
   function checkAccess() {
     return sb.rpc('my_access').then(function (r) {
@@ -2276,7 +2322,8 @@ html,body{touch-action:pan-x pan-y}html{padding-top:env(safe-area-inset-top,0px)
       }
       var a = r.data || {};
       lsSet(ACCESS, JSON.stringify({ uid: uid, ok: !!a.has_access, t: Date.now() }));
-      if (!a.has_access) msg('Tu cuenta no tiene un plan activo.', true);
+      lastAccess = a; lastCheck = Date.now(); paintPlan(a.has_access ? a : null); paintDeny(a);
+      if (!a.has_access) msg('', false);
       return !!a.has_access;
     }, function (err) {
       if (isNet(err) || !navigator.onLine) return cachedOK();
@@ -2305,7 +2352,7 @@ html,body{touch-action:pan-x pan-y}html{padding-top:env(safe-area-inset-top,0px)
 
   function announce() { try { window.dispatchEvent(new CustomEvent('garabo-auth', { detail: { sb: sb, uid: granted ? uid : null } })); } catch (e) {} }
   function loggedOut(note) {
-    granted = false; uid = null; clearInterval(coolT); announce();
+    granted = false; uid = null; clearInterval(coolT); announce(); lastAccess = null; paintPlan(null);
     $('acctEmail').textContent = 'Sin sesión iniciada.';
     $('authEmail').value = ''; $('authCode').value = ''; $('authConsent').checked = false;
     openGate('email'); msg(note || '');
@@ -2346,6 +2393,9 @@ html,body{touch-action:pan-x pan-y}html{padding-top:env(safe-area-inset-top,0px)
   }, 4000);
 
   if (GOOGLE_ENABLED) { $('authOr').hidden = false; $('authGoogle').hidden = false; }
+  window.addEventListener('online', function () { recheck(true); });
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') recheck(false); });
+  setInterval(function () { recheck(false); }, 15 * 60 * 1000);
 
   $('authEmailForm').addEventListener('submit', function (e) { e.preventDefault(); sendCode(false); });
   $('authCodeForm').addEventListener('submit', function (e) { e.preventDefault(); verify(); });
